@@ -1,520 +1,619 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>GT 650 Rider</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>BMW M4 Supercar — by Anas Ghanchi</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; }
-  body { overflow:hidden; font-family:Arial,sans-serif; background:#000; }
-  canvas { display:block; }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:Arial,sans-serif;
+    touch-action:none;overscroll-behavior:none;position:fixed}
+  canvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
 
-  #loading { position:fixed; inset:0; background:#111; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; z-index:100; color:#fff; transition:opacity .5s; }
-  #loading h1 { font-size:4rem; letter-spacing:8px; color:#ff6b35; }
-  #loading p { color:#888; margin-top:10px; letter-spacing:3px; }
-  .bar { width:320px; height:5px; background:#333; margin-top:30px; border-radius:3px; overflow:hidden; }
-  .fill { height:100%; width:0%; background:#ff6b35; transition:width .2s; }
+  /* HUD */
+  #hud{position:fixed;top:calc(10px + env(safe-area-inset-top));left:10px;color:#fff;z-index:10;
+    background:rgba(0,0,0,0.65);padding:8px 12px;border-radius:10px;font-family:monospace;
+    font-size:12px;line-height:1.6;pointer-events:none;backdrop-filter:blur(6px)}
+  #hud .sp{color:#0f0;font-size:18px;font-weight:bold}
+  #hud .gr{display:inline-block;background:#0f0;color:#000;padding:1px 8px;border-radius:4px;font-weight:bold}
+  #hud .md{color:#4af}
 
-  #menu { position:fixed; inset:0; background:rgba(0,0,0,.88); display:none;
-    flex-direction:column; align-items:center; justify-content:center; z-index:50; color:#fff; }
-  #menu h1 { font-size:5rem; color:#ff6b35; letter-spacing:6px; }
-  #menu .sub { color:#aaa; letter-spacing:4px; margin-bottom:40px; }
-  .modes { display:flex; gap:20px; flex-wrap:wrap; justify-content:center; }
-  .mode { padding:18px 36px; background:#1a1a1a; border:2px solid #333; color:#fff;
-    font-size:1.1rem; cursor:pointer; border-radius:10px; transition:.2s; letter-spacing:1px; }
-  .mode:hover, .mode.sel { background:#ff6b35; border-color:#ff6b35; transform:scale(1.05); }
-  #start { margin-top:50px; padding:18px 70px; background:#ff6b35; border:none; color:#fff;
-    font-size:1.4rem; border-radius:10px; cursor:pointer; letter-spacing:4px; }
-  #start:hover { background:#ff8c55; }
+  /* MODE BUTTONS — always visible top center */
+  #topbar{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;
+    transform:translateX(-50%);display:flex;gap:8px;z-index:20}
+  .mode-btn{background:rgba(20,20,20,0.92);color:#fff;border:2px solid #555;
+    padding:10px 16px;border-radius:10px;font-weight:bold;font-size:13px;transition:0.15s;
+    box-shadow:0 2px 10px rgba(0,0,0,0.6)}
+  .mode-btn.active{background:#0066cc;border-color:#4af;box-shadow:0 0 15px #4af}
 
-  #settingsBtn { position:fixed; top:20px; right:20px; z-index:70; background:rgba(0,0,0,.7);
-    border:1px solid #444; color:#fff; padding:10px 16px; cursor:pointer; border-radius:8px; display:none; }
-  #panel { position:fixed; top:70px; right:20px; z-index:60; display:none; background:rgba(0,0,0,.92);
-    padding:20px; border-radius:12px; color:#fff; min-width:280px; border:1px solid #333; }
-  #panel h3 { color:#ff6b35; margin-bottom:15px; }
-  .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
-  .row label { color:#ccc; font-size:.9rem; }
-  .row select, .row input { background:#222; border:1px solid #444; color:#fff;
-    padding:6px 10px; border-radius:6px; width:150px; }
+  /* Customize */
+  #toggleCustom{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:20;
+    background:rgba(0,102,204,0.9);color:#fff;border:none;padding:9px 13px;border-radius:8px;
+    font-weight:bold;font-size:12px}
+  #customize{position:fixed;top:calc(60px + env(safe-area-inset-top));right:10px;z-index:19;
+    background:rgba(0,0,0,0.92);padding:12px;border-radius:10px;color:#fff;display:none;
+    border:1px solid #333;width:170px}
+  #customize h4{margin-bottom:8px;color:#0f0;font-size:13px}
+  #customize label{display:block;margin:8px 0;font-size:11px;color:#aaa}
+  input[type=color]{width:100%;height:32px;border:none;cursor:pointer;border-radius:6px;background:none}
 
-  #hud { position:fixed; bottom:30px; left:50%; transform:translateX(-50%); display:none;
-    color:#fff; text-align:center; z-index:40; pointer-events:none; }
-  #speedo { font-size:3.5rem; font-weight:bold; text-shadow:0 0 25px rgba(255,107,53,.7); }
-  #speedo span { font-size:1rem; color:#aaa; }
-  #hint { position:fixed; bottom:15px; left:15px; color:#666; font-size:.8rem; z-index:40; display:none; }
+  /* Gears */
+  #gears{position:fixed;right:calc(10px + env(safe-area-inset-right));
+    bottom:calc(180px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:10}
+  .gear-btn{width:46px;height:46px;border-radius:50%;background:rgba(20,20,20,0.92);color:#fff;
+    border:2px solid #666;font-weight:bold;font-size:15px;display:flex;align-items:center;
+    justify-content:center;transition:0.1s}
+  .gear-btn.active{background:#0f0;color:#000;border-color:#0f0;box-shadow:0 0 14px #0f0}
 
-  #signalMsg { position:fixed; top:30px; left:50%; transform:translateX(-50%);
-    background:rgba(200,0,0,.9); color:#fff; padding:12px 30px; border-radius:8px;
-    display:none; z-index:80; font-size:1.2rem; letter-spacing:2px; }
+  /* Pedals */
+  #pedals{position:fixed;bottom:calc(15px + env(safe-area-inset-bottom));left:0;right:0;
+    display:flex;justify-content:space-between;padding:0 15px;z-index:10;pointer-events:none}
+  .pedal{pointer-events:auto;width:85px;height:85px;border-radius:50%;
+    background:rgba(30,30,30,0.92);border:3px solid #444;display:flex;align-items:center;
+    justify-content:center;font-size:30px;color:#fff;transition:0.1s;
+    box-shadow:0 4px 15px rgba(0,0,0,0.6)}
+  .pedal.active{transform:scale(0.92)}
+  #btnBrake.active{background:#ff3333;border-color:#ff3333;box-shadow:0 0 22px #f33}
+  #btnGas.active{background:#22dd44;border-color:#22dd44;box-shadow:0 0 22px #2d4}
+
+  /* Sound */
+  #soundBtn{position:fixed;top:calc(10px + env(safe-area-inset-top));
+    right:calc(160px + env(safe-area-inset-right));z-index:20;background:rgba(20,20,20,0.9);
+    color:#fff;border:2px solid #666;width:40px;height:40px;border-radius:50%;font-size:16px;
+    display:flex;align-items:center;justify-content:center}
+  #soundBtn.on{border-color:#0f0;color:#0f0;box-shadow:0 0 12px #0f0}
+
+  /* Start overlay */
+  #startOverlay{position:fixed;inset:0;background:rgba(0,0,0,0.96);z-index:100;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:#fff;text-align:center;padding:20px}
+  #startOverlay h1{color:#0f0;font-size:clamp(26px,7vw,48px);margin-bottom:10px;
+    text-shadow:0 0 20px #0f0;letter-spacing:2px}
+  #startOverlay p{color:#aaa;margin-bottom:25px;font-size:13px;max-width:340px;line-height:1.7}
+  #startBtn{background:#0f0;color:#000;border:none;padding:16px 44px;font-size:18px;
+    font-weight:bold;border-radius:12px;box-shadow:0 0 25px #0f0;letter-spacing:1px}
+  #startBtn:active{transform:scale(0.95)}
+  #startOverlay .credit{margin-top:28px;color:#0f0;font-size:14px;letter-spacing:2px;
+    font-weight:bold;text-shadow:0 0 10px #0f0}
+  #startOverlay small{margin-top:12px;color:#555;font-size:11px}
+
+  /* Credit */
+  #creditTag{position:fixed;bottom:calc(6px + env(safe-area-inset-bottom));left:50%;
+    transform:translateX(-50%);z-index:9;color:rgba(0,255,120,0.6);font-size:10px;
+    letter-spacing:1.5px;font-weight:bold;pointer-events:none;font-family:monospace;
+    text-shadow:0 0 8px rgba(0,255,120,0.4)}
 </style>
 </head>
 <body>
+<canvas id="game"></canvas>
 
-<div id="loading">
-  <h1>GT 650</h1>
-  <p>LOADING EXPERIENCE</p>
-  <div class="bar"><div class="fill" id="fill"></div></div>
+<div id="startOverlay">
+  <h1>BMW M4 SUPERCAR</h1>
+  <p>🛣️ Highway &nbsp;·&nbsp; 🏖️ Beach<br>Unlimited Speed · Free Drive · V8 Engine</p>
+  <button id="startBtn">▶ START ENGINE</button>
+  <div class="credit">MADE BY ANAS GHANCHI</div>
+  <small>🔊 Tap to enable sound · Landscape recommended</small>
 </div>
 
-<div id="menu">
-  <h1>GT 650</h1>
-  <div class="sub">CONTINENTAL GT</div>
-  <div class="modes">
-    <button class="mode" data-mode="street">🏙️ STREET</button>
-    <button class="mode" data-mode="highway">🛣️ HIGHWAY</button>
-    <button class="mode" data-mode="beach">🏖️ BEACH</button>
-  </div>
-  <button id="start">START ENGINE</button>
+<div id="hud">
+  <div>Speed: <span class="sp" id="speed">0</span> km/h</div>
+  <div>Gear: <span class="gr" id="gear">D</span></div>
+  <div>Mode: <span class="md" id="modeName">Highway</span></div>
 </div>
 
-<button id="settingsBtn">⚙️</button>
-<div id="panel">
-  <h3>Settings</h3>
-  <div class="row"><label>Graphics</label>
-    <select id="quality"><option>Low</option><option selected>High</option><option>Ultra</option></select>
-  </div>
-  <div class="row"><label>Number Plate</label>
-    <input id="plate" maxlength="10" value="GT 650" />
-  </div>
-  <div class="row"><label>Sound</label>
-    <select id="sound"><option selected>On</option><option>Off</option></select>
-  </div>
+<div id="topbar">
+  <button class="mode-btn active" data-mode="highway">🛣️ Highway</button>
+  <button class="mode-btn" data-mode="beach">🏖️ Beach Side</button>
 </div>
 
-<div id="hud"><div id="speedo">0 <span>km/h</span></div></div>
-<div id="hint">W/↑ Throttle · S/↓ Brake · A/D Turn · L Lights · B Blinkers</div>
-<div id="signalMsg">🔴 STOP AT SIGNAL!</div>
+<button id="soundBtn" class="on">🔊</button>
+<button id="toggleCustom">🎨</button>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<div id="customize">
+  <h4>Supercar Customize</h4>
+  <label>Body Color<input type="color" id="bodyColor" value="#00aa44"></label>
+  <label>Rim Color<input type="color" id="rimColor" value="#cccccc"></label>
+  <label>Roof Color<input type="color" id="roofColor" value="#111111"></label>
+</div>
+
+<div id="gears">
+  <button class="gear-btn" data-g="P">P</button>
+  <button class="gear-btn" data-g="R">R</button>
+  <button class="gear-btn" data-g="N">N</button>
+  <button class="gear-btn active" data-g="D">D</button>
+</div>
+
+<div id="pedals">
+  <div class="pedal" id="btnBrake">🛑</div>
+  <div class="pedal" id="btnGas">⛽</div>
+</div>
+
+<div id="creditTag">MADE BY ANAS GHANCHI</div>
+
 <script>
-// ===== STATE =====
-let scene, camera, renderer, bike, headlight;
-let speed = 0, maxSpeed = 80, keys = {}, mode = 'street';
-let lightsOn = false, blinkersOn = false, started = false, engineOsc, engineGain, audioCtx;
-let signalRed = false, fineGiven = false, plateText = 'GT 650';
+// ============================================================
+//  BMW M4 SUPERCAR DRIVING
+//  Full screen road · Overhead signals (60s red / 60s green / 3s yellow)
+//  Made by Anas Ghanchi
+// ============================================================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+resize();
+addEventListener('resize', resize);
+addEventListener('orientationchange', ()=>setTimeout(resize,200));
 
-// ===== AUDIO =====
-function initAudio() {
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-}
-function loadingSound() {
-  if (!audioCtx) return;
-  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = 'sawtooth';
-  o.frequency.setValueAtTime(40, audioCtx.currentTime);
-  o.frequency.linearRampToValueAtTime(70, audioCtx.currentTime + 1.5);
-  g.gain.setValueAtTime(.1, audioCtx.currentTime);
-  g.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 2);
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start(); o.stop(audioCtx.currentTime + 2);
-}
-function startEngine() {
-  if (engineOsc || !audioCtx) return;
-  engineOsc = audioCtx.createOscillator();
-  engineGain = audioCtx.createGain();
-  engineOsc.type = 'sawtooth';
-  engineOsc.frequency.value = 50;
-  engineGain.gain.value = .04;
-  engineOsc.connect(engineGain); engineGain.connect(audioCtx.destination);
-  engineOsc.start();
-}
-function updateEngine() {
-  if (!engineOsc) return;
-  engineOsc.frequency.setTargetAtTime(40 + (speed / maxSpeed) * 90, audioCtx.currentTime, .1);
-  engineGain.gain.setTargetAtTime(.03 + (speed / maxSpeed) * .06, audioCtx.currentTime, .1);
-}
+// ---------------- STATE ----------------
+const state = {
+  mode:'highway',
+  gear:'D',
+  speed:0,
+  roadOffset:0,
+  carColor:'#00aa44',
+  rimColor:'#cccccc',
+  roofColor:'#111111',
+  gassing:false,
+  braking:false,
+  soundOn:true,
+  started:false,
+};
 
-// ===== THREE SETUP =====
-function init() {
-  scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, .1, 1000);
-  camera.position.set(0, 5, 10);
-
-  renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true;
-  document.body.appendChild(renderer.domElement);
-
-  scene.add(new THREE.AmbientLight(0xffffff, .7));
-  const sun = new THREE.DirectionalLight(0xffffff, 1);
-  sun.position.set(15, 25, 10);
-  sun.castShadow = true;
-  scene.add(sun);
-
-  buildStreet();
-  addEvents();
-  animate();
+// ---------------- TRAFFIC SIGNAL TIMING ----------------
+// red 60s -> green 60s -> yellow 3s -> repeat
+const SIGNAL = {
+  cycle: 123,            // total seconds
+  redEnd: 60,            // 0-60 red
+  greenEnd: 120,         // 60-120 green
+  yellowEnd: 123,        // 120-123 yellow
+  startTime: performance.now()
+};
+function getSignalState(){
+  const elapsed = ((performance.now() - SIGNAL.startTime) / 1000) % SIGNAL.cycle;
+  if(elapsed < SIGNAL.redEnd) return {color:'red', remaining: SIGNAL.redEnd - elapsed};
+  if(elapsed < SIGNAL.greenEnd) return {color:'green', remaining: SIGNAL.greenEnd - elapsed};
+  return {color:'yellow', remaining: SIGNAL.yellowEnd - elapsed};
 }
 
-// ===== BIKE =====
-function createBike() {
-  bike = new THREE.Group();
+// ---------------- AUDIO (deeper V8 + turbo) ----------------
+let audioCtx=null, engine=null;
+function initAudio(){
+  if(audioCtx) return;
+  try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
 
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(1, .7, 2.4),
-    new THREE.MeshStandardMaterial({ color: 0xff6b35 })
-  );
-  body.position.y = .9; body.castShadow = true;
-  bike.add(body);
+  const master = audioCtx.createGain(); master.gain.value=0;
+  master.connect(audioCtx.destination);
 
-  const wGeo = new THREE.CylinderGeometry(.42, .42, .3, 20);
-  const wMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-  [[0, .42, 1.1], [0, .42, -1.1]].forEach(p => {
-    const w = new THREE.Mesh(wGeo, wMat);
-    w.rotation.z = Math.PI / 2;
-    w.position.set(...p);
-    w.castShadow = true;
-    bike.add(w);
-  });
+  // Low rumble (V8)
+  const o1=audioCtx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=45;
+  // Mid growl
+  const o2=audioCtx.createOscillator(); o2.type='square'; o2.frequency.value=70;
+  // Sub bass
+  const o3=audioCtx.createOscillator(); o3.type='sine'; o3.frequency.value=32;
+  // Turbo whistle (high sine, low vol)
+  const o4=audioCtx.createOscillator(); o4.type='sine'; o4.frequency.value=800;
 
-  // Rider
-  const torso = new THREE.Mesh(
-    new THREE.BoxGeometry(.55, .8, .45),
-    new THREE.MeshStandardMaterial({ color: 0x222222 })
-  );
-  torso.position.set(0, 1.5, -.2); bike.add(torso);
+  const filter=audioCtx.createBiquadFilter(); filter.type='lowpass';
+  filter.frequency.value=550; filter.Q.value=8;
 
-  const helmet = new THREE.Mesh(
-    new THREE.SphereGeometry(.27, 14, 14),
-    new THREE.MeshStandardMaterial({ color: 0xff6b35 })
-  );
-  helmet.position.set(0, 2.05, -.2); bike.add(helmet);
+  const g1=audioCtx.createGain(); g1.gain.value=0.4;
+  const g2=audioCtx.createGain(); g2.gain.value=0.15;
+  const g3=audioCtx.createGain(); g3.gain.value=0.35;
+  const g4=audioCtx.createGain(); g4.gain.value=0.04;
 
-  // Number plate
-  const canvas = document.createElement('canvas');
-  canvas.width = 256; canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 256, 128);
-  ctx.fillStyle = '#000'; ctx.font = 'bold 50px Arial';
-  ctx.textAlign = 'center'; ctx.fillText(plateText, 128, 85);
-  const tex = new THREE.CanvasTexture(canvas);
-  const plate = new THREE.Mesh(
-    new THREE.PlaneGeometry(.7, .35),
-    new THREE.MeshBasicMaterial({ map: tex })
-  );
-  plate.position.set(0, .85, -1.3);
-  plate.rotation.y = Math.PI;
-  bike.add(plate);
+  o1.connect(g1).connect(filter);
+  o2.connect(g2).connect(filter);
+  o3.connect(g3).connect(filter);
+  o4.connect(g4).connect(master);
+  filter.connect(master);
 
-  headlight = new THREE.PointLight(0xffffcc, 0, 40);
-  headlight.position.set(0, 1, 1.3);
-  bike.add(headlight);
-
-  scene.add(bike);
+  o1.start(); o2.start(); o3.start(); o4.start();
+  engine={o1,o2,o3,o4,f:filter,master};
 }
 
-// ===== SCENES =====
-function clearScene() {
-  const kill = [];
-  scene.children.forEach(c => { if (c.isMesh || c.isGroup) kill.push(c); });
-  kill.forEach(c => scene.remove(c));
-}
-function roadLines(z0, count, gap, x = 0) {
-  for (let i = 0; i < count; i++) {
-    const l = new THREE.Mesh(
-      new THREE.PlaneGeometry(.25, 3),
-      new THREE.MeshStandardMaterial({ color: 0xffff00 })
-    );
-    l.rotation.x = -Math.PI / 2;
-    l.position.set(x, .02, z0 - i * gap);
-    scene.add(l);
+function updateEngineSound(){
+  if(!engine||!audioCtx) return;
+  if(!state.soundOn||!state.started){
+    engine.master.gain.setTargetAtTime(0,audioCtx.currentTime,0.1); return;
   }
-}
-function petrolPump(x, z) {
-  const g = new THREE.Group();
-  const canopy = new THREE.Mesh(
-    new THREE.BoxGeometry(6, .3, 4),
-    new THREE.MeshStandardMaterial({ color: 0xdd2222 })
-  );
-  canopy.position.y = 3.2; g.add(canopy);
-  const pMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
-  [-2.5, 2.5].forEach(dx => [-1.5, 1.5].forEach(dz => {
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(.15, .15, 3.2, 8), pMat);
-    p.position.set(dx, 1.6, dz); g.add(p);
-  }));
-  const pump = new THREE.Mesh(
-    new THREE.BoxGeometry(.7, 1.3, .5),
-    new THREE.MeshStandardMaterial({ color: 0x222222 })
-  );
-  pump.position.y = .65; g.add(pump);
-  g.position.set(x, 0, z);
-  scene.add(g);
+  const spd=Math.abs(state.speed);
+  const t=audioCtx.currentTime;
+  const base=32+Math.min(spd,800)*1.0;
+  engine.o1.frequency.setTargetAtTime(base,t,0.05);
+  engine.o2.frequency.setTargetAtTime(base*1.55,t,0.05);
+  engine.o3.frequency.setTargetAtTime(base*0.5,t,0.05);
+  // Turbo whistle rises with speed
+  engine.o4.frequency.setTargetAtTime(600+Math.min(spd,800)*2.5,t,0.08);
+  engine.f.frequency.setTargetAtTime(350+Math.min(spd,800)*9,t,0.05);
+
+  let vol=0.03;
+  if(state.gear==='P'||state.gear==='N') vol=0.05;
+  else if(state.gassing) vol=0.12+Math.min(spd,800)*0.0003;
+  else vol=0.035+Math.min(spd,800)*0.00012;
+  engine.master.gain.setTargetAtTime(vol,t,0.08);
 }
 
-function buildStreet() {
-  clearScene();
-  scene.background = new THREE.Color(0x87CEEB);
-  scene.fog = new THREE.Fog(0x87CEEB, 80, 260);
-
-  const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(12, 400),
-    new THREE.MeshStandardMaterial({ color: 0x333333 })
-  );
-  road.rotation.x = -Math.PI / 2;
-  road.position.z = -150;
-  road.receiveShadow = true;
-  scene.add(road);
-
-  roadLines(-4, 60, 6);
-
-  for (let i = 0; i < 18; i++) {
-    const h = 5 + Math.random() * 14;
-    const m = new THREE.MeshStandardMaterial({
-      color: new THREE.Color().setHSL(.6, .1, .25 + Math.random() * .3)
-    });
-    [-1, 1].forEach(side => {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), m);
-      b.position.set(side * (10 + Math.random() * 4), h / 2, -i * 18 - 8);
-      b.castShadow = true; b.receiveShadow = true;
-      scene.add(b);
-    });
-  }
-
-  petrolPump(-8, -50);
-
-  // Traffic signal
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(.08, .08, 4, 8),
-    new THREE.MeshStandardMaterial({ color: 0x666666 })
-  );
-  pole.position.set(0, 2, -90); scene.add(pole);
-  const box = new THREE.Mesh(
-    new THREE.BoxGeometry(.45, 1.1, .35),
-    new THREE.MeshStandardMaterial({ color: 0x111111 })
-  );
-  box.position.set(0, 4.2, -90); scene.add(box);
-  const red = new THREE.Mesh(
-    new THREE.SphereGeometry(.14, 10, 10),
-    new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xff0000 })
-  );
-  red.position.set(0, 4.5, -89.8); scene.add(red);
-  window._signal = red;
-
-  createBike();
-  bike.position.set(0, 0, 5);
-  bike.rotation.y = Math.PI;
+function beep(freq,dur,type='sine',vol=0.15){
+  if(!audioCtx||!state.soundOn) return;
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.type=type; o.frequency.value=freq; g.gain.value=vol;
+  o.connect(g).connect(audioCtx.destination); o.start();
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.stop(audioCtx.currentTime+dur);
 }
 
-function buildHighway() {
-  clearScene();
-  scene.background = new THREE.Color(0xffbb77);
-  scene.fog = new THREE.Fog(0xffbb77, 100, 300);
+// ---------------- START ----------------
+document.getElementById('startBtn').onclick = ()=>{
+  state.started=true;
+  document.getElementById('startOverlay').style.display='none';
+  initAudio();
+  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+  beep(180,0.3,'sawtooth',0.25);
+  setTimeout(()=>beep(280,0.25,'sawtooth',0.25),180);
+};
 
-  const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(22, 500),
-    new THREE.MeshStandardMaterial({ color: 0x444444 })
-  );
-  road.rotation.x = -Math.PI / 2;
-  road.position.z = -200;
-  scene.add(road);
-
-  roadLines(-4, 70, 8);
-
-  const rest = new THREE.Mesh(
-    new THREE.BoxGeometry(9, 5, 7),
-    new THREE.MeshStandardMaterial({ color: 0xcc6633 })
-  );
-  rest.position.set(22, 2.5, -100); rest.castShadow = true; scene.add(rest);
-
-  petrolPump(20, -180);
-
-  createBike();
-  bike.position.set(0, 0, 5);
-  bike.rotation.y = Math.PI;
-}
-
-function buildBeach() {
-  clearScene();
-  scene.background = new THREE.Color(0x9ad0e8);
-  scene.fog = new THREE.Fog(0x9ad0e8, 100, 320);
-
-  // Sand
-  const sand = new THREE.Mesh(
-    new THREE.PlaneGeometry(80, 400),
-    new THREE.MeshStandardMaterial({ color: 0xf4d03f })
-  );
-  sand.rotation.x = -Math.PI / 2;
-  sand.position.set(15, -.05, -150);
-  scene.add(sand);
-
-  // Road
-  const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(10, 400),
-    new THREE.MeshStandardMaterial({ color: 0x333333 })
-  );
-  road.rotation.x = -Math.PI / 2;
-  road.position.z = -150;
-  scene.add(road);
-
-  // Divider
-  for (let i = 0; i < 50; i++) {
-    const d = new THREE.Mesh(
-      new THREE.BoxGeometry(.3, .3, 2),
-      new THREE.MeshStandardMaterial({ color: 0xffffff })
-    );
-    d.position.set(0, .15, -i * 8);
-    scene.add(d);
-  }
-
-  // Sea
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(80, 400),
-    new THREE.MeshStandardMaterial({
-      color: 0x2e86de, transparent: true, opacity: .85, metalness: .4, roughness: .1
-    })
-  );
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(-55, -.15, -150);
-  scene.add(sea);
-
-  petrolPump(16, -140);
-
-  createBike();
-  bike.position.set(0, 0, 5);
-  bike.rotation.y = Math.PI;
-}
-
-// ===== EVENTS =====
-function addEvents() {
-  window.addEventListener('resize', () => {
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-  });
-  window.addEventListener('keydown', e => {
-    keys[e.key.toLowerCase()] = true;
-    if (e.key.toLowerCase() === 'l') lightsOn = !lightsOn;
-    if (e.key.toLowerCase() === 'b') blinkersOn = !blinkersOn;
-  });
-  window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-}
-
-// ===== LOOP =====
-function animate() {
-  requestAnimationFrame(animate);
-
-  if (!started || !bike) {
-    renderer.render(scene, camera);
-    return;
-  }
-
-  if (keys['w'] || keys['arrowup']) speed = Math.min(speed + .18, maxSpeed);
-  else if (keys['s'] || keys['arrowdown']) speed = Math.max(speed - .35, 0);
-  else speed = Math.max(speed - .03, 0);
-
-  if (keys['a'] || keys['arrowleft']) {
-    bike.rotation.y += .035 * (speed / maxSpeed);
-    bike.rotation.z = .15 * (speed / maxSpeed);
-  } else if (keys['d'] || keys['arrowright']) {
-    bike.rotation.y -= .035 * (speed / maxSpeed);
-    bike.rotation.z = -.15 * (speed / maxSpeed);
-  } else bike.rotation.z *= .9;
-
-  const fwd = new THREE.Vector3(0, 0, -1);
-  fwd.applyAxisAngle(new THREE.Vector3(0, 1, 0), bike.rotation.y);
-  bike.position.addScaledVector(fwd, speed * .12);
-
-  // Camera
-  const off = new THREE.Vector3(0, 4.5, 9);
-  off.applyAxisAngle(new THREE.Vector3(0, 1, 0), bike.rotation.y);
-  const target = bike.position.clone().add(off);
-  camera.position.lerp(target, .07);
-  camera.lookAt(bike.position.x, bike.position.y + 1.2, bike.position.z);
-
-  // HUD
-  document.getElementById('speedo').innerHTML = `${Math.floor(speed * 1.6)} <span>km/h</span>`;
-
-  updateEngine();
-  if (headlight) headlight.intensity = lightsOn ? 2.5 : 0;
-
-  // Signal logic (street mode only)
-  if (mode === 'street' && window._signal) {
-    signalRed = true;
-    if (bike.position.z < -80 && bike.position.z > -95 && speed > 30) {
-      if (!fineGiven) {
-        fineGiven = true;
-        document.getElementById('signalMsg').style.display = 'block';
-        document.getElementById('signalMsg').textContent = '🔴 SIGNAL JUMPED! FINE ₹1000';
-        setTimeout(() => document.getElementById('signalMsg').style.display = 'none', 3000);
-      }
-    }
-  }
-
-  renderer.render(scene, camera);
-}
-
-// ===== UI FLOW =====
-let prog = 0;
-const li = setInterval(() => {
-  prog += Math.random() * 18;
-  if (prog >= 100) {
-    prog = 100;
-    clearInterval(li);
-    document.getElementById('fill').style.width = '100%';
-    setTimeout(() => {
-      document.getElementById('loading').style.opacity = 0;
-      setTimeout(() => document.getElementById('loading').style.display = 'none', 500);
-      document.getElementById('menu').style.display = 'flex';
-      initAudio();
-      loadingSound();
-    }, 400);
-  } else document.getElementById('fill').style.width = prog + '%';
-}, 180);
-
-document.querySelectorAll('.mode').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.mode').forEach(b => b.classList.remove('sel'));
-    btn.classList.add('sel');
-    mode = btn.dataset.mode;
+// ---------------- MODES ----------------
+document.querySelectorAll('.mode-btn').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    state.mode=b.dataset.mode;
+    document.getElementById('modeName').textContent = state.mode==='highway'?'Highway':'Beach';
+    state.roadOffset=0;
   };
 });
-document.querySelector('.mode').classList.add('sel');
 
-document.getElementById('start').onclick = () => {
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  if (mode === 'street') buildStreet();
-  else if (mode === 'highway') buildHighway();
-  else buildBeach();
-  document.getElementById('menu').style.display = 'none';
-  document.getElementById('settingsBtn').style.display = 'block';
-  document.getElementById('hud').style.display = 'block';
-  document.getElementById('hint').style.display = 'block';
-  started = true;
-  startEngine();
+// ---------------- GEAR ----------------
+function setGear(g){
+  state.gear=g;
+  document.getElementById('gear').textContent=g;
+  document.querySelectorAll('.gear-btn').forEach(b=>b.classList.remove('active'));
+  const el=document.querySelector(`.gear-btn[data-g="${g}"]`);
+  if(el) el.classList.add('active');
+}
+document.querySelectorAll('.gear-btn').forEach(b=>{
+  b.onclick=()=>setGear(b.dataset.g);
+});
+
+// ---------------- PEDALS ----------------
+const gasBtn=document.getElementById('btnGas');
+const brakeBtn=document.getElementById('btnBrake');
+function pressGas(on){ state.gassing=on; gasBtn.classList.toggle('active',on); }
+function pressBrake(on){ state.braking=on; brakeBtn.classList.toggle('active',on); }
+gasBtn.addEventListener('touchstart',e=>{e.preventDefault();pressGas(true);},{passive:false});
+gasBtn.addEventListener('touchend',e=>{e.preventDefault();pressGas(false);},{passive:false});
+gasBtn.addEventListener('touchcancel',()=>pressGas(false));
+gasBtn.addEventListener('mousedown',()=>pressGas(true));
+gasBtn.addEventListener('mouseup',()=>pressGas(false));
+gasBtn.addEventListener('mouseleave',()=>pressGas(false));
+brakeBtn.addEventListener('touchstart',e=>{e.preventDefault();pressBrake(true);},{passive:false});
+brakeBtn.addEventListener('touchend',e=>{e.preventDefault();pressBrake(false);},{passive:false});
+brakeBtn.addEventListener('touchcancel',()=>pressBrake(false));
+brakeBtn.addEventListener('mousedown',()=>pressBrake(true));
+brakeBtn.addEventListener('mouseup',()=>pressBrake(false));
+brakeBtn.addEventListener('mouseleave',()=>pressBrake(false));
+
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='w'||k==='arrowup') pressGas(true);
+  if(k==='s'||k==='arrowdown') pressBrake(true);
+  if(k==='p') setGear('P');
+  if(k==='r') setGear('R');
+  if(k==='n') setGear('N');
+  if(k==='d') setGear('D');
+});
+addEventListener('keyup',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='w'||k==='arrowup') pressGas(false);
+  if(k==='s'||k==='arrowdown') pressBrake(false);
+});
+
+// ---------------- SOUND TOGGLE ----------------
+const soundBtn=document.getElementById('soundBtn');
+soundBtn.onclick=()=>{
+  state.soundOn=!state.soundOn;
+  soundBtn.classList.toggle('on',state.soundOn);
+  soundBtn.textContent=state.soundOn?'🔊':'🔇';
+  if(state.soundOn && audioCtx && audioCtx.state==='suspended') audioCtx.resume();
 };
 
-document.getElementById('settingsBtn').onclick = () => {
-  const p = document.getElementById('panel');
-  p.style.display = p.style.display === 'block' ? 'none' : 'block';
+// ---------------- CUSTOMIZE ----------------
+document.getElementById('toggleCustom').onclick=()=>{
+  const c=document.getElementById('customize');
+  c.style.display=c.style.display==='block'?'none':'block';
 };
+document.getElementById('bodyColor').oninput=e=>state.carColor=e.target.value;
+document.getElementById('rimColor').oninput=e=>state.rimColor=e.target.value;
+document.getElementById('roofColor').oninput=e=>state.roofColor=e.target.value;
 
-document.getElementById('plate').oninput = e => {
-  plateText = e.target.value || 'GT 650';
-  if (bike) {
-    // Live update plate
-    const plateMesh = bike.children.find(c => c.material && c.material.map);
-    if (plateMesh) {
-      const ctx = plateMesh.material.map.image.getContext('2d');
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 256, 128);
-      ctx.fillStyle = '#000'; ctx.font = 'bold 50px Arial';
-      ctx.textAlign = 'center'; ctx.fillText(plateText, 128, 85);
-      plateMesh.material.map.needsUpdate = true;
-    }
+// ---------------- PHYSICS (Unlimited) ----------------
+function update(dt){
+  const s=state;
+  if(s.gear==='P'||s.gear==='N'){
+    s.speed*=Math.pow(0.3,dt);
+    if(Math.abs(s.speed)<0.5) s.speed=0;
+  } else if(s.gear==='D'){
+    if(s.gassing) s.speed += 60*dt;
+    if(s.braking) s.speed = Math.max(0, s.speed - 120*dt);
+    if(!s.gassing && !s.braking) s.speed = Math.max(0, s.speed - 10*dt);
+  } else if(s.gear==='R'){
+    if(s.gassing) s.speed = Math.max(-60, s.speed - 35*dt);
+    if(s.braking) s.speed = Math.min(0, s.speed + 90*dt);
+    if(!s.gassing && !s.braking) s.speed *= Math.pow(0.5,dt);
   }
-};
+  s.roadOffset += s.speed*dt*4;
+  document.getElementById('speed').textContent=Math.round(Math.abs(s.speed));
+  updateEngineSound();
+}
 
-document.getElementById('sound').onchange = e => {
-  if (e.target.value === 'Off' && engineGain) engineGain.gain.value = 0;
-};
+// ---------------- ROAD HELPERS (FULL SCREEN) ----------------
+function getRoadMetrics(){
+  // Road fills whole screen width at bottom, narrow near horizon
+  const horizonY = H*0.45;
+  const roadTopL = W*0.30, roadTopR = W*0.70;
+  const roadBotL = 0, roadBotR = W;  // FULL WIDTH at bottom
+  return {horizonY, roadTopL, roadTopR, roadBotL, roadBotR};
+}
 
-document.getElementById('quality').onchange = e => {
-  const q = e.target.value;
-  if (q === 'Low') renderer.shadowMap.enabled = false;
-  else renderer.shadowMap.enabled = true;
-};
+// Draw dashed perspective lane
+function drawPerspLine(offset, dashLen, gapLen, color, width){
+  const {horizonY, roadTopL, roadTopR, roadBotL, roadBotR} = getRoadMetrics();
+  const topC=(roadTopL+roadTopR)/2;
+  const botC=(roadBotL+roadBotR)/2;
+  const topHalf=(roadTopR-roadTopL)/2;
+  const botHalf=(roadBotR-roadBotL)/2;
+  const topX=topC+offset*topHalf;
+  const botX=botC+offset*botHalf;
 
-window.onload = () => setTimeout(init, 100);
-</script>
-</body>
-  </html>
+  ctx.strokeStyle=color;
+  ctx.lineWidth=width;
+  ctx.lineCap='round';
+
+  const period=dashLen+gapLen;
+  const segments=40;
+  for(let i=0;i<segments;i++){
+    const z0=i/segments, z1=(i+1)/segments;
+    const world0=(z0*1200)+state.roadOffset;
+    const world1=(z1*1200)+state.roadOffset;
+    const m0=((world0%period)+period)%period;
+    const m1=((world1%period)+period)%period;
+    if(!(m0<dashLen && m1<dashLen && m1>m0)) continue;
+    const p0=z0*z0, p1=z1*z1;
+    const y0=horizonY+p0*(H-horizonY);
+    const y1=horizonY+p1*(H-horizonY);
+    const x0=topX+(botX-topX)*p0;
+    const x1=topX+(botX-topX)*p1;
+    ctx.beginPath();
+    ctx.moveTo(x0,y0);
+    ctx.lineTo(x1,y1);
+    ctx.stroke();
+  }
+}
+
+// ---------------- HIGHWAY ----------------
+function drawHighway(){
+  const {horizonY, roadBotL, roadBotR} = getRoadMetrics();
+
+  // Sky
+  const sky = ctx.createLinearGradient(0,0,0,horizonY);
+  sky.addColorStop(0,'#0a1830');
+  sky.addColorStop(0.7,'#3a4a6a');
+  sky.addColorStop(1,'#8a9ab0');
+  ctx.fillStyle=sky;
+  ctx.fillRect(0,0,W,horizonY);
+
+  // City silhouette
+  ctx.fillStyle='#1a1f2a';
+  for(let i=0;i<24;i++){
+    const bx=(i/24)*W;
+    const bh=20+(Math.sin(i*7.3)*0.5+0.5)*70;
+    ctx.fillRect(bx,horizonY-bh,W/24-3,bh);
+  }
+
+  // Ground fill (behind road)
+  ctx.fillStyle='#1a2a1a';
+  ctx.fillRect(0,horizonY,W,H-horizonY);
+
+  // FULL-SCREEN ROAD (bottom goes edge to edge)
+  ctx.fillStyle='#2b2b2b';
+  ctx.beginPath();
+  ctx.moveTo(W*0.30,horizonY);
+  ctx.lineTo(W*0.70,horizonY);
+  ctx.lineTo(W,H);
+  ctx.lineTo(0,H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Curbs — near the edges but on road
+  drawPerspLine(-0.90,40,40,'#ffcc00',Math.max(4,W*0.014));
+  drawPerspLine( 0.90,40,40,'#ffcc00',Math.max(4,W*0.014));
+
+  // 3 lane dividers
+  drawPerspLine(-0.5,35,35,'#ffffff',Math.max(2,W*0.007));
+  drawPerspLine( 0.0,35,35,'#ffffff',Math.max(2,W*0.007));
+  drawPerspLine( 0.5,35,35,'#ffffff',Math.max(2,W*0.007));
+
+  drawStreetLights(horizonY, false);
+  drawOverheadSignal(horizonY);   // <-- on top of road
+}
+
+// ---------------- BEACH ----------------
+function drawBeach(){
+  const {horizonY} = getRoadMetrics();
+
+  // Sky
+  const sky = ctx.createLinearGradient(0,0,0,horizonY);
+  sky.addColorStop(0,'#ff9a4a');
+  sky.addColorStop(0.6,'#ffce6a');
+  sky.addColorStop(1,'#ffe8a0');
+  ctx.fillStyle=sky;
+  ctx.fillRect(0,0,W,horizonY);
+
+  // Sun
+  const sunX=W*0.75, sunY=horizonY*0.35;
+  const sg=ctx.createRadialGradient(sunX,sunY,5,sunX,sunY,80);
+  sg.addColorStop(0,'#fff7cc');
+  sg.addColorStop(0.5,'#ffd966');
+  sg.addColorStop(1,'rgba(255,217,102,0)');
+  ctx.fillStyle=sg;
+  ctx.beginPath(); ctx.arc(sunX,sunY,80,0,Math.PI*2); ctx.fill();
+
+  // Sea
+  const seaH=(H-horizonY)*0.28;
+  const sea=ctx.createLinearGradient(0,horizonY,0,horizonY+seaH);
+  sea.addColorStop(0,'#1c6ea0');
+  sea.addColorStop(1,'#3aa8d8');
+  ctx.fillStyle=sea;
+  ctx.fillRect(0,horizonY,W,seaH);
+
+  // Waves
+  ctx.strokeStyle='rgba(255,255,255,0.45)';
+  ctx.lineWidth=2;
+  for(let row=0;row<6;row++){
+    const y=horizonY+seaH*0.15+row*(seaH*0.13);
+    const phase=(state.roadOffset*0.02+row*0.5);
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=8){
+      const yy=y+Math.sin((x*0.02)+phase)*2.5;
+      if(x===0) ctx.moveTo(x,yy); else ctx.lineTo(x,yy);
+    }
+    ctx.stroke();
+  }
+
+  // Sand
+  const sandY=horizonY+seaH;
+  const sand=ctx.createLinearGradient(0,sandY,0,H);
+  sand.addColorStop(0,'#e8c88a');
+  sand.addColorStop(1,'#d4ad6a');
+  ctx.fillStyle=sand;
+  ctx.fillRect(0,sandY,W,H-sandY);
+
+  // FULL SCREEN ROAD on sand
+  const roadTopY = sandY + (H-sandY)*0.15;
+  ctx.fillStyle='#3d3d3d';
+  ctx.beginPath();
+  ctx.moveTo(W*0.30,roadTopY);
+  ctx.lineTo(W*0.70,roadTopY);
+  ctx.lineTo(W,H);
+  ctx.lineTo(0,H);
+  ctx.closePath();
+  ctx.fill();
+
+  // Orange road edges
+  drawPerspLine(-0.90,40,40,'#ff7733',Math.max(4,W*0.014));
+  drawPerspLine( 0.90,40,40,'#ff7733',Math.max(4,W*0.014));
+  drawPerspLine( 0.0,35,35,'#ffffff',Math.max(2,W*0.007));
+
+  drawPalmsSmooth(sandY);
+  drawStreetLights(sandY, true);
+  drawOverheadSignal(roadTopY);
+}
+
+function drawPalmsSmooth(roadTopY){
+  const {roadBotL, roadBotR} = getRoadMetrics();
+  const count=12;
+  const span=1500;
+  const offset=((state.roadOffset%span)+span)%span;
+  const items=[];
+  for(let i=0;i<count;i++){
+    const wp=i*(span/count);
+    let rel=wp-offset;
+    if(rel<0) rel+=span;
+    const p=1-rel/span;
+    items.push(p);
+  }
+  items.sort((a,b)=>a-b);
+
+  for(const p of items){
+    if(p<=0.02||p>=0.99) continue;
+    const pp=(1-(1-p)*(1-p));
+    const y=roadTopY+pp*(H-roadTopY);
+    // Palms only on far left & far right (outside road edges)
+    const leftRoad=W*0.30 - pp*(W*0.28);
+    const scale=0.15+pp*0.9;
+    if(leftRoad > 4) drawPalm(leftRoad*0.5, y, scale);
+    drawPalm(W - leftRoad*0.5, y, scale);
+  }
+}
+
+function drawPalm(x,y,s){
+  ctx.save();
+  ctx.translate(x,y); ctx.scale(s,s);
+  ctx.fillStyle='#5a3a1a';
+  ctx.fillRect(-3,-90,6,90);
+  ctx.fillStyle='#4a2f12';
+  for(let i=0;i<8;i++) ctx.fillRect(-3,-90+i*11,6,2);
+  ctx.fillStyle='#1e7a3a';
+  for(let a=0;a<7;a++){
+    ctx.save(); ctx.rotate((a*Math.PI)/3.5-Math.PI/2);
+    ctx.beginPath(); ctx.ellipse(0,-100,40,9,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.fillStyle='#2ea050';
+  for(let a=0;a<5;a++){
+    ctx.save(); ctx.rotate((a*Math.PI)/2.5-Math.PI/2+0.3);
+    ctx.beginPath(); ctx.ellipse(0,-100,30,7,0,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawStreetLights(roadTopY, isBeach){
+  const total=H-roadTopY;
+  const count=8;
+  const span=1400;
+  const offset=((state.roadOffset%span)+span)%span;
+  const items=[];
+  for(let i=0;i<count;i++){
+    const wp=i*(span/count);
+    let rel=wp-offset;
+    if(rel<0) rel+=span;
+    const p=1-rel/span;
+    items.push(p);
+  }
+  items.sort((a,b)=>a-b);
+
+  for(const p of items){
+    if(p<=0.02||p>=0.99) continue;
+    const pp=(1-(1-p)*(1-p));
+    const y=roadTopY+pp*total;
+    // Move lamps beyond road edges so full-width road isn't blocked
+    const leftRoad=W*0.30 - pp*(W*0.28);
+    const scale=0.2+pp*1.1;
+    const poleH=70*scale;
+    const lampR=30*scale;
+    // skip drawing if off-screen
+    if(leftRoad*0.9 > 0) drawLamp(leftRoad*0.9, y, poleH, lampR, isBeach);
+    drawLamp(W-leftRoad*0.9, y, poleH, lampR, isBeach);
+  }
+}
+
+function drawLamp(x,y,poleH,lampR,isBeach){
+  ctx.strokeStyle='#333';
+  ctx.lineWidth=Math.max(2,poleH*0.04);
+  ctx.beginPath();
+  ctx.moveTo(x,y);
+  ctx.lineTo(x,y-poleH);
+  ctx.lineTo(x+(x<W/2?poleH*0.4:-poleH*0.4), y-poleH);
+  ctx.stroke();
+  const lx=x+(x<W/2?poleH*0.4:-poleH*0.4);
+  const ly=y-poleH;
+  const grad=ctx.createRadialGradient(lx,ly,0,lx,ly,lampR*3);
+  grad.addColorStop(0,'rgba(255,240,150,0.9)');
+  grad.addColorStop(0.4,'rgba(255,240,150,0.35)');
+  grad.addColorStop(1,'rgba(255,240,150,0)');
+  ctx.fillStyle=grad;
+  ctx.beginPath(); ctx.arc(lx,ly,lampR*3,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle='#fff8c0';
+  ctx.beginPath(); ctx.arc(lx,ly,lampR*0.35,0,Math.PI*2); ctx.fill();
+}
+
+// ---------------- OVERHEAD SIGNAL (Road ke Upar) ----------------
+function drawOverheadSignal(roadTopY){
+  const sig = getSignalState();
+  const horizonY = H*0.45;
+  const gantryY = roadTopY - Math.min(H*0.12, 80);
+
+  // Two poles on left & right of the road (full-screen road so place at road
